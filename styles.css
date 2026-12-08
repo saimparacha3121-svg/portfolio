@@ -703,8 +703,8 @@ strong, b { font-weight: 700; }
 .app-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 8px; background: color-mix(in srgb, var(--c) 14%, #080D1C); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); font-family: var(--f-mono); font-size: 11px; font-weight: 600; color: var(--ink); }
 .app-pill b { color: var(--c); font-weight: 700; }
 
-.mini-flow { flex: 1; min-height: 160px; display: grid; place-items: center; border-radius: 16px; background: #080D1C radial-gradient(#1E293B 1px, transparent 1px) 0 0 / 18px 18px; border: 1px solid var(--line); padding: 16px; }
-.mini-flow svg { width: 100%; max-width: 440px; }
+.mini-flow { flex: 0 0 auto; height: 185px; min-height: 160px; max-height: 210px; display: grid; place-items: center; border-radius: 16px; background: #080D1C radial-gradient(#1E293B 1px, transparent 1px) 0 0 / 18px 18px; border: 1px solid var(--line); padding: 14px; overflow: hidden; }
+.mini-flow svg { width: 100%; height: 100%; max-width: 440px; max-height: 160px; }
 .mf-edges path { fill: none; stroke: #334155; stroke-width: 2; }
 .mf-edges .mf-dash { stroke-dasharray: 4 4; }
 .mf-flow path { fill: none; stroke: var(--green); stroke-width: 2; stroke-dasharray: 6 10; animation: dashFlow .8s linear infinite; opacity: .85; }
@@ -1251,12 +1251,20 @@ strong, b { font-weight: 700; }
   .hero__aurora { animation: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
+
+.grain { animation: none !important; opacity: 0.025 !important; }
 @media (max-width: 680px) {
   .section { padding: 52px 0; }
-  .hero__dock, .bento, .creds__side, .edu-pillars, .suite-grid, .sim-readout { grid-template-columns: minmax(0, 1fr); }
-  .bento { grid-auto-rows: auto; gap: 14px; }
-  .bcard { padding: 18px; }
-  .bcard--polyglot, .bcard--n8n, .bcard--sql, .bcard--design { grid-column: auto; }
+  .hero__dock, .creds__side, .edu-pillars, .suite-grid, .sim-readout { grid-template-columns: minmax(0, 1fr); }
+  
+  .bento { display: flex; flex-direction: column; gap: 16px; }
+  .bcard { padding: 18px; width: 100%; max-width: 100%; min-width: 0; grid-column: auto !important; grid-row: auto !important; transform: none !important; }
+  .bcard--polyglot, .bcard--n8n, .bcard--sql, .bcard--design { grid-column: auto !important; grid-row: auto !important; }
+  .mini-flow { height: 160px; min-height: 140px; max-height: 170px; padding: 10px; }
+  .mini-flow svg { max-height: 138px; }
+  .polyglot__code { min-height: 150px; font-size: 11.5px; padding: 12px; }
+  .polyglot__stdout { font-size: 11.5px; padding: 12px; }
+  .mf-flow path, .mf-node--agent, .ai-mini span, .zap-mini span { animation: none !important; }
   
   .lab { border-radius: 18px; }
   .lab__bar, .wfm__bar { padding: 10px 12px; gap: 8px; flex-wrap: wrap; }

@@ -243,7 +243,7 @@
   }
 
   function initMagnetic() {
-    if (!fine || reduced || !hasG) return;
+    if (!fine || reduced || !hasG || isTouchOrMobile) return;
     $$('.magnetic').forEach((el) => {
       const s = parseFloat(el.dataset.strength || '0.3');
       el.addEventListener('mousemove', (e) => {
@@ -255,7 +255,7 @@
   }
 
   function initSpotlight() {
-    if (!fine) return;
+    if (!fine || isTouchOrMobile) return;
     $$('.spot').forEach((el) => {
       el.addEventListener('mousemove', (e) => {
         const r = el.getBoundingClientRect();
@@ -266,7 +266,7 @@
   }
 
   function initTilt() {
-    if (!fine || reduced) return;
+    if (!fine || reduced || isTouchOrMobile) return;
     $$('[data-tilt]').forEach((el) => {
       const max = parseFloat(el.dataset.tilt) || 8;
       el.addEventListener('mousemove', (e) => {
