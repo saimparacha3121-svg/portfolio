@@ -18,7 +18,9 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
   const safe = (fn, name) => { try { fn(); } catch (e) { console.warn('[portfolio] ' + name + ' failed:', e); } };
-function splitChars(el) {
+
+  
+  function splitChars(el) {
     const text = el.textContent;
     el.textContent = '';
     const chars = [];
@@ -66,8 +68,11 @@ function splitChars(el) {
     walk(el);
     return words;
   }
-function initLenis() {
-    if (reduced || typeof window.Lenis === 'undefined') return;
+
+  
+  const isTouchOrMobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+  function initLenis() {
+    if (reduced || isTouchOrMobile || typeof window.Lenis === 'undefined') return;
     lenis = new window.Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, wheelMultiplier: 1 });
     if (hasG) {
       lenis.on('scroll', ST.update);
@@ -99,7 +104,9 @@ function initLenis() {
       scrollToTarget(t);
     });
   }
-function runPreloader(onReveal) {
+
+  
+  function runPreloader(onReveal) {
     const pre = $('#preloader');
     const done = () => { document.body.classList.remove('is-loading'); if (lenis) lenis.start(); };
     if (!pre) { done(); onReveal(); return; }
@@ -144,7 +151,9 @@ function runPreloader(onReveal) {
       .from('.nav', { y: -24, opacity: 0, duration: 0.8 }, 0.1);
     return () => tl.play();
   }
-let countersStarted = false;
+
+  
+  let countersStarted = false;
   function startCounters() {
     if (countersStarted) return;
     countersStarted = true;
@@ -190,7 +199,9 @@ let countersStarted = false;
       setTimeout(() => cur.classList.remove('is-leaving'), 800);
     }, 2600);
   }
-function clearCursorState() {
+
+  
+  function clearCursorState() {
     const dot = $('.cursor-dot');
     const ring = $('.cursor-ring');
     const label = $('.cursor-ring__label');
@@ -273,7 +284,9 @@ function clearCursorState() {
       });
     });
   }
-function toggleMenu(open) {
+
+  
+  function toggleMenu(open) {
     menuOpen = typeof open === 'boolean' ? open : !menuOpen;
     document.body.classList.toggle('menu-open', menuOpen);
     const b = $('#burger');
@@ -322,7 +335,11 @@ function toggleMenu(open) {
     const burger = $('#burger');
     if (burger) burger.addEventListener('click', () => toggleMenu());
   }
-function initHeroCanvas() {
+
+  
+  
+  function initHeroCanvas() {
+    if (reduced || isTouchOrMobile) return;
     const cv = $('#hero-canvas');
     if (!cv) return;
     const ctx = cv.getContext('2d');
@@ -338,7 +355,7 @@ function initHeroCanvas() {
       return `rgb(${Math.round(a[0] + (b[0] - a[0]) * lt)},${Math.round(a[1] + (b[1] - a[1]) * lt)},${Math.round(a[2] + (b[2] - a[2]) * lt)})`;
     };
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const r = cv.parentElement.getBoundingClientRect();
       w = r.width; h = r.height;
       cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
@@ -385,7 +402,9 @@ function initHeroCanvas() {
     if (reduced) { frame(0); return; }
     requestAnimationFrame(frame);
   }
-function initMarquees() {
+
+  
+  function initMarquees() {
     const items = $$('[data-marquee]').map((el) => {
       const track = $('.marquee__track', el);
       const group = $('.marquee__group', el);
@@ -423,9 +442,13 @@ function initMarquees() {
     };
     requestAnimationFrame(loop);
   }
-function initReveals() {
+
+  
+  
+  function initReveals() {
     const statement = $('[data-scrub-words]');
-    if (!hasG || reduced) {
+    if (!hasG || reduced || isTouchOrMobile) {
+      $$('[data-reveal]').forEach((el) => { el.style.opacity = '1'; el.style.transform = 'none'; });
       $$('.tl').forEach((t) => t.classList.add('is-active'));
       const p = $('.timeline__progress'); if (p) p.style.transform = 'scaleY(1)';
       return;
@@ -468,7 +491,9 @@ function initReveals() {
       G.from('.footer__big', { opacity: 0.25, ease: 'power2.out', duration: 0.9, scrollTrigger: { trigger: '.footer', start: 'top 98%' } });
     }
   }
-function initProjects() {
+
+  
+  function initProjects() {
     const track = $('#projects-track');
     const pin = $('.projects__pin');
     if (!track || !pin) return;
@@ -496,7 +521,9 @@ function initProjects() {
       return () => document.documentElement.classList.remove('has-hscroll');
     });
   }
-function initSkills() {
+
+  
+  function initSkills() {
     const meters = $$('.meter');
     meters.forEach((m) => m.style.setProperty('--lvl', (m.dataset.level || 80) + '%'));
     const term = $('[data-terminal]');
@@ -542,7 +569,9 @@ function initSkills() {
       new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) run(); }, { threshold: 0.3 }).observe(term);
     } else { visible = true; run(); }
   }
-const SIZE = { trigger: [92, 92], node: [92, 92], agent: [230, 92], zap: [320, 62] };
+
+  
+  const SIZE = { trigger: [92, 92], node: [92, 92], agent: [230, 92], zap: [320, 62] };
   const box = (n) => (n.kind === 'sub' ? { w: 68, h: 68 } : { w: n.w || (SIZE[n.kind] || SIZE.node)[0], h: n.h || (SIZE[n.kind] || SIZE.node)[1] });
   const rr = (x, y, w, h, r) => {
     const [tl, tr, br, bl] = r;
@@ -816,7 +845,9 @@ const SIZE = { trigger: [92, 92], node: [92, 92], agent: [230, 92], zap: [320, 6
       el.appendChild(b);
     });
   }
-function initPreviews() {
+
+  
+  function initPreviews() {
     $$('[data-preview]').forEach((host) => {
       const [key, vid] = host.dataset.preview.split(':');
       const wf = D.WORKFLOWS[key];
@@ -825,7 +856,9 @@ function initPreviews() {
       safe(() => new Workflow(host, v, { mini: true }), 'preview ' + key);
     });
   }
-function initLab() {
+
+  
+  function initLab() {
     const host = $('#lab-canvas');
     if (!host || !D.WORKFLOWS.apex) return;
     const v = D.WORKFLOWS.apex.variants[0];
@@ -866,7 +899,9 @@ function initLab() {
       }, { threshold: 0.35 }).observe(host.closest('.lab'));
     }
   }
-let lastFocus = null;
+
+  
+  let lastFocus = null;
   function openModal(m) {
     if (!m) return;
     clearCursorState();
@@ -1036,7 +1071,9 @@ let lastFocus = null;
     const run = $('#wfm-run');
     if (run) run.addEventListener('click', runWfm);
   }
-let toastTimer = null;
+
+  
+  let toastTimer = null;
   function toast(msg) {
     const t = $('#toast');
     if (!t) return;
@@ -1060,7 +1097,9 @@ let toastTimer = null;
       toast(ok ? `Copied ${email}` : email);
     }));
   }
-function initPolyglot() {
+
+  
+  function initPolyglot() {
     const list = D.POLYGLOT || [];
     const tabsEl = $('#polyglot-tabs');
     const fileEl = $('#pg-file');
@@ -1171,7 +1210,9 @@ function initPolyglot() {
     });
     render('');
   }
-function initThreePortal() {
+
+  
+  function initThreePortal() {
     const host = $('#portal-webgl');
     if (!host) return;
     let visible = true;
@@ -1196,14 +1237,16 @@ function initThreePortal() {
       try {
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
         const isMobile = innerWidth < 768;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5));
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
         camera.position.z = 7.4; 
 
         const root = new THREE.Group();
         scene.add(root);
-const heartGeo = new THREE.IcosahedronGeometry(0.46, 2);
+
+        
+        const heartGeo = new THREE.IcosahedronGeometry(0.46, 2);
         const heartMesh = new THREE.Mesh(
           heartGeo,
           new THREE.MeshBasicMaterial({ color: 0xfb7185, wireframe: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
@@ -1215,11 +1258,15 @@ const heartGeo = new THREE.IcosahedronGeometry(0.46, 2);
           new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.92 })
         );
         root.add(sparkMesh);
-const innerGeo = new THREE.IcosahedronGeometry(0.96, 2);
+
+        
+        const innerGeo = new THREE.IcosahedronGeometry(0.96, 2);
         const innerMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending });
         const innerMesh = new THREE.Mesh(innerGeo, innerMat);
         root.add(innerMesh);
-const shellGeo = new THREE.IcosahedronGeometry(1.48, 1);
+
+        
+        const shellGeo = new THREE.IcosahedronGeometry(1.48, 1);
         const shellEdges = new THREE.EdgesGeometry(shellGeo);
         const shellLine = new THREE.LineSegments(
           shellEdges,
@@ -1232,7 +1279,9 @@ const shellGeo = new THREE.IcosahedronGeometry(1.48, 1);
           new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.068, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
         );
         root.add(shellVertices);
-const dCount = isMobile ? 56 : 96;
+
+        
+        const dCount = isMobile ? 56 : 96;
         const dPos = new Float32Array(dCount * 6);
         const dCol = new Float32Array(dCount * 6);
         const cIn = new THREE.Color(0xfb7185);
@@ -1257,7 +1306,9 @@ const dCount = isMobile ? 56 : 96;
           new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending })
         );
         root.add(dendrites);
-const ring1 = new THREE.Mesh(
+
+        
+        const ring1 = new THREE.Mesh(
           new THREE.TorusGeometry(1.76, 0.014, 12, 128),
           new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 })
         );
@@ -1280,7 +1331,9 @@ const ring1 = new THREE.Mesh(
         ring3.rotation.y = Math.PI * 0.42;
         ring3.rotation.x = Math.PI * 0.12;
         root.add(ring3);
-const pCount = isMobile ? 700 : 1450;
+
+        
+        const pCount = isMobile ? 700 : 1450;
         const pos = new Float32Array(pCount * 3);
         const col = new Float32Array(pCount * 3);
         const palette = [
@@ -1355,14 +1408,16 @@ const pCount = isMobile ? 700 : 1450;
         
       }
     }
-const cv = document.createElement('canvas');
+
+    
+    const cv = document.createElement('canvas');
     host.innerHTML = '';
     host.appendChild(cv);
     const ctx = cv.getContext('2d');
     if (!ctx) return;
     let size = 420;
     const resize2d = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const r = host.getBoundingClientRect();
       size = Math.max(240, r.width || 420);
       cv.width = Math.floor(size * dpr);
@@ -1371,7 +1426,9 @@ const cv = document.createElement('canvas');
     };
     resize2d();
     window.addEventListener('resize', resize2d);
-const N = 130;
+
+    
+    const N = 130;
     const pts = Array.from({ length: N }, (_, i) => {
       const y = 1 - (i / (N - 1)) * 2;
       const r = Math.sqrt(1 - y * y);
@@ -1429,7 +1486,9 @@ const N = 130;
     };
     draw2d(0);
   }
-function initKarezSimulator() {
+
+  
+  function initKarezSimulator() {
     const intakeEl = $('#sim-intake');
     const lossEl = $('#sim-loss');
     const splitEl = $('#sim-split');
@@ -1461,7 +1520,9 @@ function initKarezSimulator() {
     [intakeEl, lossEl, splitEl].forEach((el) => el.addEventListener('input', update));
     update();
   }
-function boot() {
+
+  
+  function boot() {
     window.scrollTo(0, 0);
     safe(initLenis, 'lenis');
     let playHero = () => {};
