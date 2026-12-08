@@ -70,19 +70,9 @@
   }
 
   
-  const isTouchOrMobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+  const isTouchOrMobile = window.matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
   function initLenis() {
-    if (reduced || isTouchOrMobile || typeof window.Lenis === 'undefined') return;
-    lenis = new window.Lenis({ duration: 1.15, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, wheelMultiplier: 1 });
-    if (hasG) {
-      lenis.on('scroll', ST.update);
-      G.ticker.add((t) => lenis.raf(t * 1000));
-      G.ticker.lagSmoothing(0);
-    } else {
-      const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
-      requestAnimationFrame(raf);
-    }
-    lenis.stop();
+    lenis = null;
   }
 
   function scrollToTarget(target) {
@@ -217,19 +207,24 @@
     const label = $('.cursor-ring__label');
     if (!ring || !dot) return;
     document.body.classList.add('has-cursor');
-    let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
+    let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, rafId = 0;
+    const loop = () => {
+      rx += (mx - rx) * 0.28; ry += (my - ry) * 0.28;
+      ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+      if (Math.abs(mx - rx) > 0.2 || Math.abs(my - ry) > 0.2) {
+        rafId = requestAnimationFrame(loop);
+      } else {
+        rafId = 0;
+      }
+    };
     window.addEventListener('mousemove', (e) => {
+      if (innerWidth <= 900) return;
       mx = e.clientX; my = e.clientY;
       dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
       document.body.classList.add('cursor-on');
+      if (!rafId) rafId = requestAnimationFrame(loop);
     }, { passive: true });
     document.addEventListener('mouseleave', () => document.body.classList.remove('cursor-on'));
-    const loop = () => {
-      rx += (mx - rx) * 0.24; ry += (my - ry) * 0.24;
-      ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
     document.addEventListener('mouseover', (e) => {
       const t = e.target.closest('[data-cursor], a, button, [role="button"]');
       dot.classList.toggle('is-hover', !!t);
@@ -338,15 +333,16 @@
 
   
   
+  
   function initHeroCanvas() {
-    if (reduced || isTouchOrMobile) return;
+    if (reduced || isTouchOrMobile || innerWidth <= 1024 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) return;
     const cv = $('#hero-canvas');
     if (!cv) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
-    let w = 0, h = 0, gap = 30, cols = 0, rows = 0, colColors = [];
+    let w = 0, h = 0, gap = 52, cols = 0, rows = 0, colColors = [];
     const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
-    let visible = true;
+    let visible = true, rafId = 0;
     const stops = [[56, 189, 248], [129, 140, 248], [251, 191, 36], [52, 211, 153]];
     const mix = (t) => {
       const seg = Math.min(stops.length - 2, Math.floor(t * (stops.length - 1)));
@@ -355,12 +351,10 @@
       return `rgb(${Math.round(a[0] + (b[0] - a[0]) * lt)},${Math.round(a[1] + (b[1] - a[1]) * lt)},${Math.round(a[2] + (b[2] - a[2]) * lt)})`;
     };
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const r = cv.parentElement.getBoundingClientRect();
       w = r.width; h = r.height;
-      cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      gap = w < 700 ? 24 : 30;
+      cv.width = Math.floor(w); cv.height = Math.floor(h);
+      gap = 52;
       cols = Math.ceil(w / gap) + 1;
       rows = Math.ceil(h / gap) + 1;
       colColors = Array.from({ length: cols }, (_, i) => mix(i / Math.max(1, cols - 1)));
@@ -368,39 +362,48 @@
     resize();
     window.addEventListener('resize', resize);
     window.addEventListener('mousemove', (e) => {
+      if (!visible) return;
       const r = cv.getBoundingClientRect();
       mouse.tx = e.clientX - r.left; mouse.ty = e.clientY - r.top;
     }, { passive: true });
-    if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(cv);
     const frame = (now) => {
-      requestAnimationFrame(frame);
-      if (!visible) return;
+      if (!visible || document.hidden || innerWidth <= 1024) { rafId = 0; return; }
+      rafId = requestAnimationFrame(frame);
       const t = now * 0.001;
-      mouse.x += (mouse.tx - mouse.x) * 0.08;
-      mouse.y += (mouse.ty - mouse.y) * 0.08;
+      mouse.x += (mouse.tx - mouse.x) * 0.09;
+      mouse.y += (mouse.ty - mouse.y) * 0.09;
       ctx.clearRect(0, 0, w, h);
-      const R = 210;
+      const R = 190, R2 = R * R;
+      ctx.globalAlpha = 0.22;
       for (let i = 0; i < cols; i++) {
         ctx.fillStyle = colColors[i];
+        ctx.beginPath();
         const x = i * gap;
+        const sinI = Math.sin(i * 0.36 + t * 1.05);
         for (let j = 0; j < rows; j++) {
           const y = j * gap;
-          const wave = Math.sin(i * 0.32 + t * 1.1) * Math.cos(j * 0.28 - t * 0.85);
+          const wave = sinI * Math.cos(j * 0.32 - t * 0.8);
           const dx = x - mouse.x, dy = y - mouse.y;
-          const d = Math.sqrt(dx * dx + dy * dy);
-          const m = d < R ? 1 - d / R : 0;
-          const push = m * m * 22;
-          const px = x + (d > 0.1 ? (dx / d) * push : 0);
-          const py = y + (d > 0.1 ? (dy / d) * push : 0) + wave * 3.5;
-          const size = 0.9 + (wave + 1) * 0.55 + m * 2.6;
-          ctx.globalAlpha = Math.min(1, 0.08 + (wave + 1) * 0.08 + m * 0.7);
-          ctx.fillRect(px - size / 2, py - size / 2, size, size);
+          const d2 = dx * dx + dy * dy;
+          let px = x, py = y + wave * 3, size = 1.6;
+          if (d2 < R2 && d2 > 0.01) {
+            const d = Math.sqrt(d2);
+            const m = 1 - d / R;
+            const push = m * m * 20;
+            px += (dx / d) * push;
+            py += (dy / d) * push;
+            size += m * 2.4;
+          }
+          ctx.rect(px - size * 0.5, py - size * 0.5, size, size);
         }
+        ctx.fill();
       }
       ctx.globalAlpha = 1;
     };
-    if (reduced) { frame(0); return; }
-    requestAnimationFrame(frame);
+    const wake = () => { if (visible && !document.hidden && !rafId && innerWidth > 1024) rafId = requestAnimationFrame(frame); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { visible = en.isIntersecting; wake(); }).observe(cv);
+    document.addEventListener('visibilitychange', wake);
+    wake();
   }
 
   
@@ -423,8 +426,11 @@
       items.forEach((m) => io.observe(m.el));
     }
     if (reduced) return;
-    let vel = 0, lastY = window.scrollY, lastT = performance.now();
+    let vel = 0, lastY = window.scrollY, lastT = performance.now(), rafId = 0;
+    const anyVis = () => items.some((m) => m.visible);
     const loop = (now) => {
+      if (!anyVis() || document.hidden) { rafId = 0; return; }
+      rafId = requestAnimationFrame(loop);
       const dt = Math.min(50, now - lastT); lastT = now;
       const y = window.scrollY;
       const v = (y - lastY) / Math.max(1, dt); lastY = y;
@@ -438,19 +444,34 @@
         if (m.dir > 0 && m.x >= 0) m.x -= m.gw;
         m.track.style.transform = `translate3d(${m.x.toFixed(2)}px,0,0) skewX(${skew.toFixed(2)}deg)`;
       });
-      requestAnimationFrame(loop);
     };
-    requestAnimationFrame(loop);
+    const wake = () => { if (anyVis() && !document.hidden && !rafId) { lastT = performance.now(); rafId = requestAnimationFrame(loop); } };
+    if ('IntersectionObserver' in window) {
+      const io2 = new IntersectionObserver((ents) => { ents.forEach((en) => { const m = items.find((x) => x.el === en.target); if (m) m.visible = en.isIntersecting; }); wake(); });
+      items.forEach((m) => io2.observe(m.el));
+    }
+    document.addEventListener('visibilitychange', wake);
+    wake();
   }
 
   
   
   function initReveals() {
     const statement = $('[data-scrub-words]');
-    if (!hasG || reduced || isTouchOrMobile) {
+    const showAll = () => {
       $$('[data-reveal]').forEach((el) => { el.style.opacity = '1'; el.style.transform = 'none'; });
       $$('.tl').forEach((t) => t.classList.add('is-active'));
       const p = $('.timeline__progress'); if (p) p.style.transform = 'scaleY(1)';
+    };
+    const mq = window.matchMedia('(max-width: 1023px)');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', (e) => {
+        if (e.matches) showAll();
+        else if (hasG) ST.refresh();
+      });
+    }
+    if (!hasG || reduced || isTouchOrMobile || mq.matches) {
+      showAll();
       return;
     }
     $$('[data-split]').forEach((h) => {
@@ -1235,9 +1256,9 @@
     const THREE = window.THREE;
     if (THREE) {
       try {
-        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
         const isMobile = innerWidth < 768;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5));
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !isMobile, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.25));
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
         camera.position.z = 7.4; 
@@ -1246,7 +1267,7 @@
         scene.add(root);
 
         
-        const heartGeo = new THREE.IcosahedronGeometry(0.46, 2);
+        const heartGeo = new THREE.IcosahedronGeometry(0.46, 1);
         const heartMesh = new THREE.Mesh(
           heartGeo,
           new THREE.MeshBasicMaterial({ color: 0xfb7185, wireframe: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
@@ -1260,7 +1281,7 @@
         root.add(sparkMesh);
 
         
-        const innerGeo = new THREE.IcosahedronGeometry(0.96, 2);
+        const innerGeo = new THREE.IcosahedronGeometry(0.96, isMobile ? 1 : 2);
         const innerMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending });
         const innerMesh = new THREE.Mesh(innerGeo, innerMat);
         root.add(innerMesh);
@@ -1281,7 +1302,7 @@
         root.add(shellVertices);
 
         
-        const dCount = isMobile ? 56 : 96;
+        const dCount = isMobile ? 28 : 56;
         const dPos = new Float32Array(dCount * 6);
         const dCol = new Float32Array(dCount * 6);
         const cIn = new THREE.Color(0xfb7185);
@@ -1309,7 +1330,7 @@
 
         
         const ring1 = new THREE.Mesh(
-          new THREE.TorusGeometry(1.76, 0.014, 12, 128),
+          new THREE.TorusGeometry(1.76, 0.014, 8, 72),
           new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 })
         );
         ring1.rotation.x = Math.PI * 0.36;
@@ -1317,7 +1338,7 @@
         root.add(ring1);
 
         const ring2 = new THREE.Mesh(
-          new THREE.TorusGeometry(1.94, 0.013, 12, 128),
+          new THREE.TorusGeometry(1.94, 0.013, 8, 72),
           new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.72 })
         );
         ring2.rotation.x = -Math.PI * 0.28;
@@ -1325,7 +1346,7 @@
         root.add(ring2);
 
         const ring3 = new THREE.Mesh(
-          new THREE.TorusGeometry(1.62, 0.011, 12, 128),
+          new THREE.TorusGeometry(1.62, 0.011, 8, 72),
           new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.52 })
         );
         ring3.rotation.y = Math.PI * 0.42;
@@ -1333,7 +1354,7 @@
         root.add(ring3);
 
         
-        const pCount = isMobile ? 700 : 1450;
+        const pCount = isMobile ? 220 : 480;
         const pos = new Float32Array(pCount * 3);
         const col = new Float32Array(pCount * 3);
         const palette = [
@@ -1359,7 +1380,7 @@
         pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         const points = new THREE.Points(
           pGeo,
-          new THREE.PointsMaterial({ size: isMobile ? 0.044 : 0.038, vertexColors: true, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending })
+          new THREE.PointsMaterial({ size: isMobile ? 0.05 : 0.044, vertexColors: true, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending })
         );
         root.add(points);
 
@@ -1372,16 +1393,14 @@
 
         const resize = () => {
           const r = host.getBoundingClientRect();
-          const s = Math.max(260, Math.min(r.width || 520, r.height || 520));
+          const s = Math.max(240, Math.min(r.width || 520, r.height || 520));
           renderer.setSize(s, s, false);
         };
         resize();
         window.addEventListener('resize', resize);
 
-        let rx = 0, ry = 0;
-        const animate = (now) => {
-          requestAnimationFrame(animate);
-          if (!visible && !reduced) return;
+        let rx = 0, ry = 0, rafId = 0;
+        const renderFrame = (now) => {
           const t = (now || 0) * 0.001;
           surge *= 0.95;
           rx += (targetY * 0.58 - rx) * 0.06;
@@ -1402,7 +1421,18 @@
           points.rotation.y = t * 0.14;
           renderer.render(scene, camera);
         };
-        animate(0);
+        const animate = (now) => {
+          if (!visible || document.hidden) { rafId = 0; return; }
+          renderFrame(now);
+          if (!reduced) rafId = requestAnimationFrame(animate);
+        };
+        const wake = () => { if (visible && !document.hidden && !rafId && !reduced) rafId = requestAnimationFrame(animate); };
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(([en]) => { visible = en.isIntersecting; wake(); }).observe(host);
+        }
+        document.addEventListener('visibilitychange', wake);
+        renderFrame(0);
+        wake();
         return;
       } catch (err) {
         
